@@ -2,8 +2,8 @@
 title: "How Many Empty AS/RS Pallets Fit in a Shipping Container?"
 description: "Estimate container space for empty plastic pallets using measured stack dimensions, door clearance, cargo weight and an agreed packing plan."
 summary: "A buyer's preliminary method for comparing shipment quantities without treating a volume calculation as an approved loading plan."
-date: 2026-12-04T12:03:00+08:00
-lastmod: 2026-12-04T12:03:00+08:00
+date: 2026-12-05T12:02:00+08:00
+lastmod: 2026-12-05T12:02:00+08:00
 author: "BAOHENG"
 readingTime: "7 min"
 layout: "guide"
