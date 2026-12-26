@@ -1,0 +1,77 @@
+{{- $zh := eq .Page.Lang "zh" -}}
+{{- $fields := slice
+    (dict "label" (cond $zh "每层箱数" "Cartons per layer") "values" (slice 4 5))
+    (dict "label" (cond $zh "每托整层数" "Full layers per pallet") "values" (slice 4 4))
+    (dict "label" (cond $zh "可用货位数" "Usable positions") "values" (slice 1000 900))
+-}}
+<div class="pallet-count" hidden>
+  <style>
+    .pallet-count { padding: clamp(.8rem,3vw,1.6rem); border: var(--border); border-radius: var(--radius-m); background: var(--surface-muted); color: var(--brand-dark); font-size: 1rem; line-height: 1.45; }
+    .pallet-count__row { display: grid; grid-template-columns: 1.2fr repeat(2, minmax(0,1fr)); gap: .6rem; align-items: center; margin-bottom: .9rem; }
+    .pallet-count__row > :not(:first-child) { text-align: center; font-variant-numeric: tabular-nums; }
+    .pallet-count__row:first-of-type { font-weight: 700; }
+    .pallet-count input { width: 100%; box-sizing: border-box; border: 1px solid #809e95; border-radius: 5px; padding: .55rem .15rem; font: inherit; background: white; color: inherit; min-width: 0; }
+    .pallet-count input:focus-visible, .pallet-count button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+    .pallet-count input:invalid { border-color: #a13623; }
+    .pallet-count [role=status] { border-top: 1px solid #b2c9c1; padding-top: 1rem; }
+    .pallet-count strong { overflow-wrap: anywhere; }
+    .pallet-count button { margin-top: 1rem; padding: .4rem 0; background: transparent; border: 0; color: var(--brand-dark); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
+    @media(max-width: 520px) {
+      .pallet-count__row { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .4rem; }
+      .pallet-count__row > :first-child { grid-column: 1 / -1; }
+      .pallet-count > .pallet-count__row:first-of-type { position: sticky; top: var(--height-header); z-index: 1; background: var(--surface-muted); }
+    }
+  </style>
+  <div class="pallet-count__row"><span>{{ if $zh }}托盘尺寸（mm）{{ else }}Pallet size (mm){{ end }}</span><span>1200 × 800</span><span>1200 × 1000</span></div>
+  {{ range $field := $fields }}
+    <div class="pallet-count__row">
+      <span>{{ $field.label }}</span>
+      {{ range $i, $size := slice "1200 × 800" "1200 × 1000" }}
+        <input type="number" inputmode="numeric" min="1" step="1" required value="{{ index $field.values $i }}" aria-label="{{ $size }} mm · {{ $field.label }}">
+      {{ end }}
+    </div>
+  {{ end }}
+  <div role="status" aria-atomic="true">
+    <div class="pallet-count__row"><span>{{ if $zh }}总箱数{{ else }}Total cartons{{ end }}</span><strong></strong><strong></strong></div>
+    <div data-result></div>
+  </div>
+  <button type="button">{{ if $zh }}恢复示例数值{{ else }}Reset example{{ end }}</button>
+  <script>
+    (() => {
+      const panel = document.currentScript.parentElement;
+      const fields = Array.from(panel.querySelectorAll("input"));
+      const totals = panel.querySelectorAll("strong");
+      const result = panel.querySelector("[data-result]");
+      const format = new Intl.NumberFormat(document.documentElement.lang).format;
+      const update = () => {
+        const [a,b,h,k,p,q] = fields.map(field => field.valueAsNumber);
+        const first = a*h*p, second = b*k*q;
+        if (fields.some(field => !field.validity.valid) ||
+            !Number.isSafeInteger(first) || !Number.isSafeInteger(second) ||
+            first >= Number.MAX_SAFE_INTEGER) {
+          totals[0].textContent = totals[1].textContent = "—";
+          result.textContent = {{ if $zh }}"请为每一项填写合理范围内的正整数。"{{ else }}"Use positive whole numbers in all six fields and check for oversized values."{{ end }};
+          return;
+        }
+        totals[0].textContent = format(first);
+        totals[1].textContent = format(second);
+        const minimum = format(Math.floor(first/(b*k)) + 1);
+        const delta = format(Math.abs(second-first));
+        {{ if $zh }}
+        const change = first === second ? "两种方案总箱数相同。" : "1200 × 1000 方案" + (second > first ? "多" : "少") + delta + " 箱。";
+        result.textContent = change + "按当前每托箱数，1200 × 1000 方案至少需要 " + minimum + " 个可用货位才能超过左侧方案。";
+        {{ else }}
+        const change = first === second ? "Both layouts hold the same number of cartons." : "The 1200 × 1000 layout holds " + delta + (second > first ? " more cartons." : " fewer cartons.");
+        result.textContent = change + " At these counts per pallet, the 1200 × 1000 layout needs at least " + minimum + " usable positions to exceed the 1200 × 800 total.";
+        {{ end }}
+      };
+      panel.addEventListener("input", update);
+      panel.querySelector("button").addEventListener("click", () => {
+        fields.forEach(field => { field.value = field.defaultValue; });
+        update();
+      });
+      update();
+      panel.hidden = false;
+    })();
+  </script>
+</div>
